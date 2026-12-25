@@ -60,23 +60,23 @@ enum
    PROP_ELLIPSIZE
 };
 
-static void places_button_dispose(GObject * /*object*/);
+static void hamster_button_dispose(GObject * /*object*/);
 
-static void places_button_resize(PlacesButton * /*self*/);
+static void hamster_button_resize(HamsterButton * /*self*/);
 
-static void places_button_mode_changed(const XfcePanelPlugin * /*plugin*/,
+static void hamster_button_mode_changed(const XfcePanelPlugin * /*plugin*/,
                                        XfcePanelPluginMode /*mode*/,
-                                       PlacesButton * /*self*/);
+                                       HamsterButton * /*self*/);
 
-static gboolean places_button_size_changed(const XfcePanelPlugin * /*plugin*/, gint size, PlacesButton * /*self*/);
+static gboolean hamster_button_size_changed(const XfcePanelPlugin * /*plugin*/, gint size, HamsterButton * /*self*/);
 
-static void places_button_theme_changed(PlacesButton * /*self*/);
+static void hamster_button_theme_changed(HamsterButton * /*self*/);
 
-G_DEFINE_TYPE(PlacesButton, places_button, GTK_TYPE_TOGGLE_BUTTON);
+G_DEFINE_TYPE(HamsterButton, hamster_button, GTK_TYPE_TOGGLE_BUTTON);
 
-void places_button_set_label(PlacesButton *self, const gchar *label)
+void hamster_button_set_label(HamsterButton *self, const gchar *label)
 {
-   g_assert(PLACES_IS_BUTTON(self));
+   g_assert(HAMSTER_IS_BUTTON(self));
 
    if (label == NULL && self->label_text == NULL)
    {
@@ -97,72 +97,72 @@ void places_button_set_label(PlacesButton *self, const gchar *label)
 
    self->label_text = g_strdup(label);
 
-   places_button_resize(self);
+   hamster_button_resize(self);
 }
 
-void places_button_set_ellipsize(PlacesButton *self, gboolean ellipsize)
+void hamster_button_set_ellipsize(HamsterButton *self, gboolean ellipsize)
 {
-   g_assert(PLACES_IS_BUTTON(self));
+   g_assert(HAMSTER_IS_BUTTON(self));
    self->ellipsize = ellipsize;
 
-   places_button_resize(self);
+   hamster_button_resize(self);
 }
 
-static void places_button_set_property(GObject *object, guint property_id, const GValue *value, GParamSpec *pspec)
+static void hamster_button_set_property(GObject *object, guint property_id, const GValue *value, GParamSpec *pspec)
 {
-   PlacesButton *self = PLACES_BUTTON(object);
+   HamsterButton *self = HAMSTER_BUTTON(object);
 
    switch (property_id)
    {
-      case PROP_LABEL: places_button_set_label(self, g_value_get_string(value)); break;
-      case PROP_ELLIPSIZE: places_button_set_ellipsize(self, g_value_get_boolean(value)); break;
+      case PROP_LABEL: hamster_button_set_label(self, g_value_get_string(value)); break;
+      case PROP_ELLIPSIZE: hamster_button_set_ellipsize(self, g_value_get_boolean(value)); break;
 
       default: G_OBJECT_WARN_INVALID_PROPERTY_ID(object, property_id, pspec); break;
    }
 }
 
-const gchar *places_button_get_label(PlacesButton *self)
+const gchar *hamster_button_get_label(HamsterButton *self)
 {
-   g_assert(PLACES_IS_BUTTON(self));
+   g_assert(HAMSTER_IS_BUTTON(self));
 
    DBG("returning %s", self->label_text);
    return self->label_text;
 }
 
-gboolean places_button_get_ellipsize(PlacesButton *self)
+gboolean hamster_button_get_ellipsize(HamsterButton *self)
 {
-   g_assert(PLACES_IS_BUTTON(self));
+   g_assert(HAMSTER_IS_BUTTON(self));
 
    DBG("returning %d", self->ellipsize);
    return self->ellipsize;
 }
 
-static void places_button_get_property(GObject *object, guint property_id, GValue *value, GParamSpec *pspec)
+static void hamster_button_get_property(GObject *object, guint property_id, GValue *value, GParamSpec *pspec)
 {
-   PlacesButton *self;
+   HamsterButton *self;
 
-   self = PLACES_BUTTON(object);
+   self = HAMSTER_BUTTON(object);
 
    switch (property_id)
    {
-      case PROP_LABEL: g_value_set_string(value, places_button_get_label(self)); break;
-      case PROP_ELLIPSIZE: g_value_set_boolean(value, places_button_get_ellipsize(self)); break;
+      case PROP_LABEL: g_value_set_string(value, hamster_button_get_label(self)); break;
+      case PROP_ELLIPSIZE: g_value_set_boolean(value, hamster_button_get_ellipsize(self)); break;
 
       default: G_OBJECT_WARN_INVALID_PROPERTY_ID(object, property_id, pspec); break;
    }
 }
 
 
-static void places_button_class_init(PlacesButtonClass *klass)
+static void hamster_button_class_init(HamsterButtonClass *klass)
 {
    GObjectClass *gobject_class;
 
    gobject_class = G_OBJECT_CLASS(klass);
 
-   gobject_class->dispose = places_button_dispose;
+   gobject_class->dispose = hamster_button_dispose;
 
-   gobject_class->set_property = places_button_set_property;
-   gobject_class->get_property = places_button_get_property;
+   gobject_class->set_property = hamster_button_set_property;
+   gobject_class->get_property = hamster_button_get_property;
 
    g_object_class_install_property(
       gobject_class,
@@ -176,7 +176,7 @@ static void places_button_class_init(PlacesButtonClass *klass)
          "ellipsize", "Ellipsize", "Button text ellipsis", FALSE, G_PARAM_READABLE | G_PARAM_WRITABLE));
 }
 
-static void places_button_init(PlacesButton *self)
+static void hamster_button_init(HamsterButton *self)
 {
    self->plugin      = NULL;
    self->box         = NULL;
@@ -185,7 +185,7 @@ static void places_button_init(PlacesButton *self)
    self->ellipsize   = FALSE;
 }
 
-static void places_button_construct(PlacesButton *self, XfcePanelPlugin *plugin)
+static void hamster_button_construct(HamsterButton *self, XfcePanelPlugin *plugin)
 {
    GtkOrientation orientation;
 
@@ -204,33 +204,33 @@ static void places_button_construct(PlacesButton *self, XfcePanelPlugin *plugin)
    gtk_container_add(GTK_CONTAINER(self), self->box);
    gtk_widget_show(self->box);
 
-   places_button_resize(self);
+   hamster_button_resize(self);
 
-   g_signal_connect(G_OBJECT(plugin), "mode-changed", G_CALLBACK(places_button_mode_changed), self);
+   g_signal_connect(G_OBJECT(plugin), "mode-changed", G_CALLBACK(hamster_button_mode_changed), self);
 
-   g_signal_connect(G_OBJECT(plugin), "size-changed", G_CALLBACK(places_button_size_changed), self);
+   g_signal_connect(G_OBJECT(plugin), "size-changed", G_CALLBACK(hamster_button_size_changed), self);
 
-   self->style_set_id = g_signal_connect(G_OBJECT(self), "style-set", G_CALLBACK(places_button_theme_changed), NULL);
+   self->style_set_id = g_signal_connect(G_OBJECT(self), "style-set", G_CALLBACK(hamster_button_theme_changed), NULL);
    self->screen_changed_id
-      = g_signal_connect(G_OBJECT(self), "screen-changed", G_CALLBACK(places_button_theme_changed), NULL);
+      = g_signal_connect(G_OBJECT(self), "screen-changed", G_CALLBACK(hamster_button_theme_changed), NULL);
 }
 
 
-GtkWidget *places_button_new(XfcePanelPlugin *plugin)
+GtkWidget *hamster_button_new(XfcePanelPlugin *plugin)
 {
-   PlacesButton *button;
+   HamsterButton *button;
 
    g_assert(XFCE_IS_PANEL_PLUGIN(plugin));
 
-   button = (PlacesButton *)g_object_new(PLACES_TYPE_BUTTON, NULL);
-   places_button_construct(button, plugin);
+   button = (HamsterButton *)g_object_new(HAMSTER_TYPE_BUTTON, NULL);
+   hamster_button_construct(button, plugin);
 
    return GTK_WIDGET(button);
 }
 
-static void places_button_dispose(GObject *object)
+static void hamster_button_dispose(GObject *object)
 {
-   PlacesButton *self = PLACES_BUTTON(object);
+   HamsterButton *self = HAMSTER_BUTTON(object);
 
    if (self->style_set_id != 0)
    {
@@ -250,10 +250,10 @@ static void places_button_dispose(GObject *object)
       self->plugin = NULL;
    }
 
-   (*G_OBJECT_CLASS(places_button_parent_class)->dispose)(object);
+   (*G_OBJECT_CLASS(hamster_button_parent_class)->dispose)(object);
 }
 
-static void places_button_destroy_label(PlacesButton *self)
+static void hamster_button_destroy_label(HamsterButton *self)
 {
    if (self->label != NULL)
    {
@@ -263,7 +263,7 @@ static void places_button_destroy_label(PlacesButton *self)
    }
 }
 
-static void places_button_resize_label(PlacesButton *self, unused gboolean show)
+static void hamster_button_resize_label(HamsterButton *self, unused gboolean show)
 {
    gboolean vertical = FALSE;
    gboolean deskbar  = FALSE;
@@ -278,7 +278,7 @@ static void places_button_resize_label(PlacesButton *self, unused gboolean show)
    }
    if (self->label_text == NULL)
    {
-      places_button_destroy_label(self);
+      hamster_button_destroy_label(self);
       return;
    }
 
@@ -326,7 +326,7 @@ static void places_button_resize_label(PlacesButton *self, unused gboolean show)
 }
 
 
-static void places_button_resize(PlacesButton *self)
+static void hamster_button_resize(HamsterButton *self)
 {
    gboolean show_label;
    gint     new_size;
@@ -375,21 +375,21 @@ static void places_button_resize(PlacesButton *self)
    }
 
    /* label */
-   places_button_resize_label(self, show_label);
+   hamster_button_resize_label(self, show_label);
 }
 
-static void places_button_mode_changed(unused const XfcePanelPlugin *plugin,
+static void hamster_button_mode_changed(unused const XfcePanelPlugin *plugin,
                                        XfcePanelPluginMode           mode,
-                                       PlacesButton                 *self)
+                                       HamsterButton                 *self)
 {
    DBG("orientation changed");
    gtk_orientable_set_orientation(
       GTK_ORIENTABLE(self->box),
       (mode == XFCE_PANEL_PLUGIN_MODE_VERTICAL) ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL);
-   places_button_resize(self);
+   hamster_button_resize(self);
 }
 
-static gboolean places_button_size_changed(unused const XfcePanelPlugin *plugin, gint size, PlacesButton *self)
+static gboolean hamster_button_size_changed(unused const XfcePanelPlugin *plugin, gint size, HamsterButton *self)
 {
    if (self->plugin_size == size)
    {
@@ -397,12 +397,12 @@ static gboolean places_button_size_changed(unused const XfcePanelPlugin *plugin,
    }
 
    DBG("size changed");
-   places_button_resize(self);
+   hamster_button_resize(self);
    return TRUE;
 }
 
-static void places_button_theme_changed(PlacesButton *self)
+static void hamster_button_theme_changed(HamsterButton *self)
 {
    DBG("theme changed");
-   places_button_resize(self);
+   hamster_button_resize(self);
 }

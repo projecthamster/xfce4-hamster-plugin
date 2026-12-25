@@ -1167,11 +1167,11 @@ static gsize hview_get_facts(HamsterView *view, GVariant **res)
 static void hview_label_update(HamsterView *view, fact *last)
 {
    gboolean ellipsize = xfconf_channel_get_bool(view->channel, XFPROP_SANITIZE, FALSE);
-   places_button_set_ellipsize(PLACES_BUTTON(view->button), ellipsize);
+   hamster_button_set_ellipsize(HAMSTER_BUTTON(view->button), ellipsize);
 
    if (NULL == last || 0 != last->endTime)
    {
-      places_button_set_label(PLACES_BUTTON(view->button), _("inactive"));
+      hamster_button_set_label(HAMSTER_BUTTON(view->button), _("inactive"));
       if (view->alive && GTK_IS_WINDOW(view->popup))
       {
          gtk_window_resize(GTK_WINDOW(view->popup), 1, 1);
@@ -1186,7 +1186,7 @@ static void hview_label_update(HamsterView *view, fact *last)
             last->name,
             last->seconds / secsperhour,
             (last->seconds / secspermin) % secspermin);
-   places_button_set_label(PLACES_BUTTON(view->button), label);
+   hamster_button_set_label(HAMSTER_BUTTON(view->button), label);
 }
 
 static void hview_button_update(HamsterView *view)
@@ -1332,7 +1332,7 @@ HamsterView *hamster_view_init(XfcePanelPlugin *plugin)
    DBG("init GUI");
 
    /* create the button */
-   view->button = g_object_ref(places_button_new(view->plugin));
+   view->button = g_object_ref(hamster_button_new(view->plugin));
    xfce_panel_plugin_add_action_widget(view->plugin, view->button);
    gtk_container_add(GTK_CONTAINER(view->plugin), view->button);
    gtk_widget_show(view->button);
