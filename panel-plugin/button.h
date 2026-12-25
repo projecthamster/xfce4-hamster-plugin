@@ -21,25 +21,25 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef _XFCE_PANEL_PLACES_BUTTON_H
-#define _XFCE_PANEL_PLACES_BUTTON_H
+#ifndef _XFCE_PANEL_HAMSTER_BUTTON_H
+#define _XFCE_PANEL_HAMSTER_BUTTON_H
 
 #include <gtk/gtk.h>
 #include <libxfce4panel/xfce-panel-plugin.h>
 
-#define PLACES_TYPE_BUTTON             (places_button_get_type ())
-#define PLACES_BUTTON(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), PLACES_TYPE_BUTTON, PlacesButton))
-#define PLACES_BUTTON_CLASS(obj)       (G_TYPE_CHECK_CLASS_CAST ((obj), PLACES_TYPE_BUTTON,  PlacesButtonClass))
-#define PLACES_IS_BUTTON(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), PLACES_TYPE_BUTTON))
-#define PLACES_IS_BUTTON_CLASS(obj)    (G_TYPE_CHECK_CLASS_TYPE ((obj), PLACES_TYPE_BUTTON))
-#define PLACES_BUTTON_GET_CLASS        (G_TYPE_INSTANCE_GET_CLASS ((obj), PLACES_TYPE_BUTTON, PlacesButtonClass))
+#define HAMSTER_TYPE_BUTTON             (hamster_button_get_type ())
+#define HAMSTER_BUTTON(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), HAMSTER_TYPE_BUTTON, HamsterButton))
+#define HAMSTER_BUTTON_CLASS(obj)       (G_TYPE_CHECK_CLASS_CAST ((obj), HAMSTER_TYPE_BUTTON,  HamsterButtonClass))
+#define HAMSTER_IS_BUTTON(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), HAMSTER_TYPE_BUTTON))
+#define HAMSTER_IS_BUTTON_CLASS(obj)    (G_TYPE_CHECK_CLASS_TYPE ((obj), HAMSTER_TYPE_BUTTON))
+#define HAMSTER_BUTTON_GET_CLASS        (G_TYPE_INSTANCE_GET_CLASS ((obj), HAMSTER_TYPE_BUTTON, HamsterButtonClass))
 
-typedef struct _PlacesButton            PlacesButton;
-typedef struct _PlacesButtonClass       PlacesButtonClass;
+typedef struct _HamsterButton            HamsterButton;
+typedef struct _HamsterButtonClass       HamsterButtonClass;
 
-typedef GdkPixbuf* (places_button_image_pixbuf_factory) (int size);
+typedef GdkPixbuf* (hamster_button_image_pixbuf_factory) (int size);
 
-struct _PlacesButton
+struct _HamsterButton
 {
     GtkToggleButton parent;
 
@@ -54,28 +54,28 @@ struct _PlacesButton
     gboolean ellipsize;
 };
 
-struct _PlacesButtonClass
+struct _HamsterButtonClass
 {
     GtkToggleButtonClass parent_class;
 };
 
 GType
-places_button_get_type();
+hamster_button_get_type();
 
 GtkWidget*
-places_button_new(XfcePanelPlugin *plugin);
+hamster_button_new(XfcePanelPlugin *plugin);
 
 void
-places_button_set_label(PlacesButton*, const gchar *label);
+hamster_button_set_label(HamsterButton*, const gchar *label);
 
 void
-places_button_set_ellipsize(PlacesButton *self, gboolean ellipsize);
+hamster_button_set_ellipsize(HamsterButton *self, gboolean ellipsize);
 
 const gchar*
-places_button_get_label(PlacesButton*);
+hamster_button_get_label(HamsterButton*);
 
 gboolean
-places_button_get_ellipsize(PlacesButton *self);
+hamster_button_get_ellipsize(HamsterButton *self);
 
 #endif
 /* vim: set ai et tabstop=4: */
