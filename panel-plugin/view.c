@@ -18,6 +18,9 @@
 
 
 #include <gdk/gdk.h>
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>
+#endif
 #include <gdk/gdkkeysyms.h>
 #include <libxfce4util/libxfce4util.h>
 #include <libxfce4panel/libxfce4panel.h>
@@ -46,6 +49,8 @@ struct _HamsterView
    guint      sourceTimeout;
    guint      sourcePopupIdle;
    gboolean   inCellEdit;
+   gboolean   autohideBlocked;
+   gboolean   pointerInsidePopup;
 
    /* model */
    GtkListStore       *storeFacts;
@@ -106,12 +111,27 @@ static gboolean hview_popup_mode_from_env(gint *mode)
    return TRUE;
 }
 
+static void hview_autohide_block(HamsterView *view, gboolean block)
+{
+   if (view->plugin == NULL || view->autohideBlocked == block)
+   {
+      return;
+   }
+   view->autohideBlocked = block;
+   xfce_panel_plugin_block_autohide(view->plugin, block);
+}
+
 /* Button */
 static void hview_popup_hide(HamsterView *view)
 {
    if (view->donthide)
    {
       return;
+   }
+   if (view->sourceTimeout)
+   {
+      g_source_remove(view->sourceTimeout);
+      view->sourceTimeout = 0;
    }
    if (view->sourcePopupIdle)
    {
@@ -140,8 +160,9 @@ static void hview_popup_hide(HamsterView *view)
          gtk_widget_hide(view->popup);
       }
    }
-   view->alive      = FALSE;
-   view->inCellEdit = FALSE;
+   view->alive              = FALSE;
+   view->inCellEdit         = FALSE;
+   view->pointerInsidePopup = FALSE;
 }
 
 /* Button callbacks */
@@ -189,10 +210,73 @@ static void hview_cb_tracking_settings(GtkWidget *widget, HamsterView *view)
    hview_popup_hide(view);
 }
 
+static void hview_popup_crossing_update(HamsterView *view, GdkWindow *window,
+                                        gboolean enter, gint detail)
+{
+   GdkWindow *popup_window;
+
+   if (view->popup == NULL || !GTK_IS_WINDOW(view->popup) || window == NULL)
+   {
+      return;
+   }
+   popup_window = gtk_widget_get_window(view->popup);
+   if (popup_window == NULL || gdk_window_get_effective_toplevel(window) != popup_window)
+   {
+      return;
+   }
+
+   if (enter)
+   {
+      view->pointerInsidePopup = TRUE;
+   }
+   else if (detail != GDK_NOTIFY_INFERIOR)
+   {
+      view->pointerInsidePopup = FALSE;
+   }
+}
+
+static GdkFilterReturn hview_gdk_event_filter(GdkXEvent *xevent, GdkEvent *event, gpointer data)
+{
+   HamsterView *view = data;
+
+   if (event != NULL && (event->type == GDK_ENTER_NOTIFY || event->type == GDK_LEAVE_NOTIFY))
+   {
+      GdkEventCrossing *crossing = (GdkEventCrossing *) event;
+      hview_popup_crossing_update(view, crossing->window, event->type == GDK_ENTER_NOTIFY, crossing->detail);
+      return GDK_FILTER_CONTINUE;
+   }
+
+#ifdef GDK_WINDOWING_X11
+   if (xevent != NULL)
+   {
+      XEvent *xev = (XEvent *) xevent;
+      if (xev->type == EnterNotify || xev->type == LeaveNotify)
+      {
+         XCrossingEvent *crossing = (XCrossingEvent *) xevent;
+         GdkDisplay    *display    = gdk_display_get_default();
+         GdkWindow     *window     = display != NULL
+                                        ? gdk_x11_window_lookup_for_display(display, crossing->window)
+                                        : NULL;
+         hview_popup_crossing_update(view, window, xev->type == EnterNotify, crossing->detail);
+         return GDK_FILTER_CONTINUE;
+      }
+   }
+#endif
+
+   return GDK_FILTER_CONTINUE;
+}
+
 static gboolean hview_cb_timeout(HamsterView *view)
 {
-   hview_popup_hide(view);
    view->sourceTimeout = 0;
+   if (!view->donthide && GTK_IS_WINDOW(view->popup) && view->pointerInsidePopup)
+   {
+      /* A transient focus change (for example a tooltip window appearing
+       * under the pointer) must not dismiss the popup while it is hovered. */
+      view->sourceTimeout = g_timeout_add(100, (GSourceFunc)hview_cb_timeout, view);
+      return FALSE;
+   }
+   hview_popup_hide(view);
    return FALSE;
 }
 
@@ -242,9 +326,19 @@ static void hview_cb_popup_hidden(GtkWidget *widget, HamsterView *view)
 static void hview_cb_popover_closed(GtkPopover *popover, HamsterView *view)
 {
    DBG("cb:%s", gtk_widget_get_name(GTK_WIDGET(popover)));
+   hview_autohide_block(view, FALSE);
    view->alive      = FALSE;
    view->inCellEdit = FALSE;
    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(view->button), FALSE);
+}
+
+static void hview_cb_popup_unblock(GtkWidget *widget, HamsterView *view)
+{
+   if (view->popup == widget)
+   {
+      view->pointerInsidePopup = FALSE;
+      hview_autohide_block(view, FALSE);
+   }
 }
 
 static gboolean hview_cb_match_select(GtkEntryCompletion *completion,
@@ -725,6 +819,7 @@ static void hview_popover_new(HamsterView *view)
    gtk_container_add(GTK_CONTAINER(view->popup), content);
 
    g_signal_connect(view->popup, "key-press-event", G_CALLBACK(hview_cb_key_pressed), view);
+   g_signal_connect(G_OBJECT(view->popup), "hide", G_CALLBACK(hview_cb_popup_unblock), view);
    if (hview_is_wayland_backend())
    {
       g_signal_connect(G_OBJECT(view->popup), "closed", G_CALLBACK(hview_cb_popover_closed), view);
@@ -762,6 +857,8 @@ static void hview_popup_new(HamsterView *view, gboolean managedPanelWindow)
 
    /* handle ESC */
    g_signal_connect(view->popup, "key-press-event", G_CALLBACK(hview_cb_key_pressed), view);
+   g_signal_connect(G_OBJECT(view->popup), "hide", G_CALLBACK(hview_cb_popup_unblock), view);
+   gtk_widget_add_events(view->popup, GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK);
 
    if (managedPanelWindow)
    {
@@ -772,6 +869,9 @@ static void hview_popup_new(HamsterView *view, gboolean managedPanelWindow)
    }
    else
    {
+      /* xfce_panel_plugin_popup_window() blocks autohide itself for managed
+       * windows; legacy windows and popovers need the plugin to do it. */
+      hview_autohide_block(view, TRUE);
       gtk_widget_show_all(view->popup);
 
       g_signal_connect(G_OBJECT(view->popup), "focus-out-event", G_CALLBACK(hview_cb_popup_focus_out), view);
@@ -847,6 +947,8 @@ void hview_popup_show(HamsterView *view, gboolean atPointer)
    {
       if (view->popup != NULL)
       {
+         hview_autohide_block(view, FALSE);
+         view->pointerInsidePopup = FALSE;
          gtk_widget_destroy(view->popup);
       }
       DBG("new");
@@ -875,6 +977,7 @@ void hview_popup_show(HamsterView *view, gboolean atPointer)
       DBG("alive");
       if (GTK_IS_POPOVER(view->popup))
       {
+         hview_autohide_block(view, TRUE);
          gtk_popover_popup(GTK_POPOVER(view->popup));
       }
       else if (view->donthide && !isWayland)
@@ -907,6 +1010,7 @@ void hview_popup_show(HamsterView *view, gboolean atPointer)
 
    if (GTK_IS_POPOVER(view->popup))
    {
+      hview_autohide_block(view, TRUE);
       gtk_widget_show_all(view->popup);
       gtk_widget_show(view->popup);
       gtk_popover_popup(GTK_POPOVER(view->popup));
@@ -927,6 +1031,10 @@ void hview_popup_show(HamsterView *view, gboolean atPointer)
       return;
    }
 #endif
+
+   /* Legacy X11 window path; hview_popup_new() already blocks autohide for a
+    * freshly created window, keep it blocked when reusing a hidden one. */
+   hview_autohide_block(view, TRUE);
 
    /* popup popup */
    if (atPointer && !isWayland)
@@ -1372,6 +1480,7 @@ HamsterView *hamster_view_init(XfcePanelPlugin *plugin)
    view->sourcePopupIdle = 0;
    view->popupMode = HVIEW_POPUP_MODE_AUTO;
    view->popupModeForced = hview_popup_mode_from_env(&view->popupMode);
+   gdk_window_add_filter(NULL, hview_gdk_event_filter, view);
 
    /* config */
    view->channel = xfce_panel_plugin_xfconf_channel_new(view->plugin);
@@ -1394,6 +1503,8 @@ HamsterView *hamster_view_init(XfcePanelPlugin *plugin)
 
 void hamster_view_finalize(HamsterView *view)
 {
+   hview_autohide_block(view, FALSE);
+   gdk_window_remove_filter(NULL, hview_gdk_event_filter, view);
    if (view->summary)
    {
       g_object_unref(view->summary);

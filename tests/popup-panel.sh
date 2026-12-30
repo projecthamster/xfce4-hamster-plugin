@@ -734,6 +734,29 @@ run_x11()
    sleep 0.2
    echo "ok focus change via the helper window closed the at-pointer popup"
 
+   # 2b. a transient focus change while the pointer stays inside the popup
+   #     (for example a tooltip window appearing) must not dismiss it; once
+   #     the pointer leaves the unfocused popup it closes.
+   sh "$POPUP_SCRIPT" || fail "the popup script failed"
+   wait_popup || fail "no UTILITY popup appeared for the hover focus test"
+   check_anchored_popup "hover focus window popup"
+   "$XDOTOOL" mousemove "$((popup_x + popup_w / 2))" "$((popup_y + popup_h / 2))" \
+      >/dev/null 2>&1 || fail "xdotool could not move the pointer into the popup"
+   sleep 0.2
+   "$XDOTOOL" windowactivate --sync "$helper_id" >/dev/null 2>&1 \
+      || fail "xdotool could not move focus to the helper window"
+   sleep 0.6
+   if ! find_popup "$button_id" >/dev/null 2>&1; then
+      fail "the popup closed on focus loss while the pointer was still inside it"
+   fi
+   split_geometry "$helper_geom"
+   "$XDOTOOL" mousemove "$((GX + GW / 2))" "$((GY + GH / 2))" >/dev/null 2>&1 \
+      || fail "xdotool could not move the pointer out of the popup"
+   wait_popup_gone 3 \
+      || fail "the unfocused popup did not close after the pointer left it"
+   sleep 0.2
+   echo "ok popup stayed while hovered and closed once the pointer left"
+
    # 3. window mode anchored below the button
    sh "$POPUP_SCRIPT" || fail "the popup script failed"
    wait_popup || fail "no UTILITY popup appeared after the anchored event"
